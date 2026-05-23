@@ -1,0 +1,599 @@
+{
+  "info": {
+    "name": "E-commerce Product Service",
+    "_postman_id": "2c9d69b7-06c0-4adf-8128-8f26b885f2ef",
+    "description": "Postman collection for Product, Category, Attribute, Variant, and health endpoints.\n\n## Auth\nMost routes require a Bearer JWT. Set the `accessToken` collection variable (supplier identity and permissions are read from the token).\n\n## Default attributes\nOn startup the service seeds **Size** (XS, S, M, L, XL, XXL, XXXL) and **Color** (Black, White, Red, Blue, Green). Run **Get Attributes** first to populate collection variables.\n\n## Images (multipart form-data)\nCreate and update use **multipart/form-data** (not JSON).\n- `image` — main image file (optional)\n- `images` — gallery files, repeat the field for multiple (optional, max 10)\n- `attributeIds`, `variants`, `removeImagePublicIds` — JSON **strings** when needed\n- Variant create/update: optional `image` file; update supports `removeImage=true` to clear\n\n## Product flows\n- **Simple product** — omit `attributeIds` and `variants`.\n- **Variant product** — set `attributeIds` JSON array and `variants` JSON array in the form.\n\n## Suggested flow\n1. Set `accessToken`\n2. Get Attributes\n3. Create Category (with images in the same request)\n4. Create Product (with images; variants JSON if needed)\n5. Create Variant with optional `image` when adding variants separately",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8001"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "categorySlug",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "productSlug",
+      "value": ""
+    },
+    {
+      "key": "variantId",
+      "value": ""
+    },
+    {
+      "key": "sizeAttributeId",
+      "value": ""
+    },
+    {
+      "key": "colorAttributeId",
+      "value": ""
+    },
+    {
+      "key": "sizeMValueId",
+      "value": ""
+    },
+    {
+      "key": "sizeLValueId",
+      "value": ""
+    },
+    {
+      "key": "colorBlackValueId",
+      "value": ""
+    },
+    {
+      "key": "colorBlueValueId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Get Hello",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": ["{{baseUrl}}"],
+              "path": [""]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Attributes",
+      "item": [
+        {
+          "name": "Get Attributes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const attributes = json?.data ?? json;",
+                  "if (!Array.isArray(attributes)) return;",
+                  "",
+                  "const size = attributes.find((a) => a.name === 'Size');",
+                  "const color = attributes.find((a) => a.name === 'Color');",
+                  "",
+                  "if (size?.id) pm.collectionVariables.set('sizeAttributeId', size.id);",
+                  "if (color?.id) pm.collectionVariables.set('colorAttributeId', color.id);",
+                  "",
+                  "const sizeM = size?.values?.find((v) => v.value === 'M');",
+                  "const sizeL = size?.values?.find((v) => v.value === 'L');",
+                  "const black = color?.values?.find((v) => v.value === 'Black');",
+                  "const blue = color?.values?.find((v) => v.value === 'Blue');",
+                  "",
+                  "if (sizeM?.id) pm.collectionVariables.set('sizeMValueId', sizeM.id);",
+                  "if (sizeL?.id) pm.collectionVariables.set('sizeLValueId', sizeL.id);",
+                  "if (black?.id) pm.collectionVariables.set('colorBlackValueId', black.id);",
+                  "if (blue?.id) pm.collectionVariables.set('colorBlueValueId', blue.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/attributes",
+              "host": ["{{baseUrl}}"],
+              "path": ["attributes"]
+            },
+            "description": "Requires permission: `products.read`. Returns default Size and Color attributes with their values."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Attribute By Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/attributes/{{sizeAttributeId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["attributes", "{{sizeAttributeId}}"]
+            },
+            "description": "Requires permission: `products.read`"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Categories",
+      "item": [
+        {
+          "name": "Create Category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const data = json?.data ?? json;",
+                  "const id = data?.id || json?.id;",
+                  "if (id) pm.collectionVariables.set('categoryId', id);",
+                  "if (data?.slug) pm.collectionVariables.set('categorySlug', data.slug);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "name", "value": "Apparel", "type": "text" },
+                { "key": "description", "value": "Clothing products", "type": "text" },
+                { "key": "isActive", "value": "true", "type": "text" },
+                { "key": "image", "type": "file", "src": "", "description": "Main image (optional)" },
+                { "key": "images", "type": "file", "src": "", "description": "Gallery images (optional, repeat field)" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": ["{{baseUrl}}"],
+              "path": ["categories"]
+            },
+            "description": "Requires permission: `categories.create`. Multipart form-data with optional `image` and `images` files."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": ["{{baseUrl}}"],
+              "path": ["categories"]
+            },
+            "description": "Requires permission: `categories.read`"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Category By Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categories/{{categoryId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["categories", "{{categoryId}}"]
+            },
+            "description": "Requires permission: `categories.read`"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Category By Slug",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categories/slug/{{categorySlug}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["categories", "slug", "{{categorySlug}}"]
+            },
+            "description": "Requires permission: `categories.read`"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Category",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "name", "value": "Running Apparel", "type": "text" },
+                { "key": "description", "value": "Updated category description", "type": "text" },
+                { "key": "isActive", "value": "true", "type": "text" },
+                { "key": "image", "type": "file", "src": "", "description": "Replace main image (optional)" },
+                { "key": "images", "type": "file", "src": "", "description": "Append gallery images (optional)" },
+                { "key": "removeImagePublicIds", "value": "[]", "type": "text", "description": "JSON array of Cloudinary publicIds to remove" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/categories/{{categoryId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["categories", "{{categoryId}}"]
+            },
+            "description": "Requires permission: `categories.update`. Multipart form-data."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Category",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categories/{{categoryId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["categories", "{{categoryId}}"]
+            },
+            "description": "Requires permission: `categories.delete`"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "Create Simple Product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const data = json?.data ?? json;",
+                  "const id = data?.id;",
+                  "if (id) pm.collectionVariables.set('productId', id);",
+                  "if (data?.slug) pm.collectionVariables.set('productSlug', data.slug);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "name", "value": "Gift Card", "type": "text" },
+                { "key": "description", "value": "Digital gift card with fixed value", "type": "text" },
+                { "key": "basePrice", "value": "50", "type": "text" },
+                { "key": "categoryId", "value": "{{categoryId}}", "type": "text" },
+                { "key": "isActive", "value": "true", "type": "text" },
+                { "key": "image", "type": "file", "src": "", "description": "Main image (optional)" },
+                { "key": "images", "type": "file", "src": "", "description": "Gallery images (optional)" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": ["{{baseUrl}}"],
+              "path": ["products"]
+            },
+            "description": "Requires permission: `products.create`. Simple product — no attributeIds/variants fields."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Product With Variants",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const data = json?.data ?? json;",
+                  "const id = data?.id;",
+                  "if (id) pm.collectionVariables.set('productId', id);",
+                  "if (data?.slug) pm.collectionVariables.set('productSlug', data.slug);",
+                  "const firstVariant = data?.variants?.[0];",
+                  "if (firstVariant?.id) pm.collectionVariables.set('variantId', firstVariant.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "name", "value": "Classic T-Shirt", "type": "text" },
+                { "key": "description", "value": "Cotton crew neck t-shirt", "type": "text" },
+                { "key": "basePrice", "value": "29.99", "type": "text" },
+                { "key": "categoryId", "value": "{{categoryId}}", "type": "text" },
+                { "key": "isActive", "value": "true", "type": "text" },
+                {
+                  "key": "attributeIds",
+                  "value": "[\"{{sizeAttributeId}}\",\"{{colorAttributeId}}\"]",
+                  "type": "text"
+                },
+                {
+                  "key": "variants",
+                  "value": "[{\"sku\":\"TEE-M-BLK\",\"attributeValueIds\":[\"{{sizeMValueId}}\",\"{{colorBlackValueId}}\"],\"priceOverride\":29.99,\"stock\":25},{\"sku\":\"TEE-L-BLU\",\"attributeValueIds\":[\"{{sizeLValueId}}\",\"{{colorBlueValueId}}\"],\"priceOverride\":29.99,\"stock\":15}]",
+                  "type": "text"
+                },
+                { "key": "image", "type": "file", "src": "", "description": "Main image (optional)" },
+                { "key": "images", "type": "file", "src": "", "description": "Gallery images (optional)" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": ["{{baseUrl}}"],
+              "path": ["products"]
+            },
+            "description": "Requires permission: `products.create`. `attributeIds` and `variants` are JSON strings in the form."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["products"],
+              "query": [
+                { "key": "page", "value": "1", "description": "Page number (default 1)" },
+                { "key": "limit", "value": "10", "description": "Items per page (default 10, max 100)" },
+                { "key": "categoryId", "value": "{{categoryId}}", "disabled": true, "description": "Filter by category UUID" },
+                { "key": "isActive", "value": "true", "disabled": true, "description": "Filter by active status (default true)" }
+              ]
+            },
+            "description": "Public catalog. Returns paginated products with `meta` (total, page, limit, totalPages, hasNextPage, etc.)."
+          },
+          "response": []
+        },
+        {
+          "name": "Get My Products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/my",
+              "host": ["{{baseUrl}}"],
+              "path": ["products", "my"]
+            },
+            "description": "Requires permission: `products.read`. Returns products for the supplier in the JWT."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Product By Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["products", "{{productId}}"]
+            },
+            "description": "Requires permission: `products.read`"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Product By Slug",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/slug/{{productSlug}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["products", "slug", "{{productSlug}}"]
+            },
+            "description": "Requires permission: `products.read`"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Product",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "name", "value": "Classic T-Shirt V2", "type": "text" },
+                { "key": "basePrice", "value": "31.99", "type": "text" },
+                { "key": "isActive", "value": "true", "type": "text" },
+                { "key": "image", "type": "file", "src": "", "description": "Replace main image (optional)" },
+                { "key": "images", "type": "file", "src": "", "description": "Append gallery images (optional)" },
+                { "key": "removeImagePublicIds", "value": "[]", "type": "text", "description": "JSON array of publicIds to remove" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["products", "{{productId}}"]
+            },
+            "description": "Requires permission: `products.update`. Multipart form-data."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Product",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["products", "{{productId}}"]
+            },
+            "description": "Requires permission: `products.delete`"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Variants",
+      "item": [
+        {
+          "name": "Create Variant (By ProductId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const id = json?.data?.id || json?.id;",
+                  "if (id) pm.collectionVariables.set('variantId', id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "sku", "value": "TEE-M-BLU", "type": "text" },
+                {
+                  "key": "attributeValueIds",
+                  "value": "[\"{{sizeMValueId}}\",\"{{colorBlueValueId}}\"]",
+                  "type": "text"
+                },
+                { "key": "priceOverride", "value": "29.99", "type": "text" },
+                { "key": "stock", "value": "12", "type": "text" },
+                { "key": "image", "type": "file", "src": "", "description": "Variant image (optional)" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/variants/{{productId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["variants", "{{productId}}"]
+            },
+            "description": "Requires permission: `products.update`. `attributeValueIds` is a JSON string."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Variants",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/variants",
+              "host": ["{{baseUrl}}"],
+              "path": ["variants"]
+            },
+            "description": "Requires permission: `products.read`"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Variant By Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/variants/{{variantId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["variants", "{{variantId}}"]
+            },
+            "description": "Requires permission: `products.read`"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Variant",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "attributeValueIds",
+                  "value": "[\"{{sizeMValueId}}\",\"{{colorBlueValueId}}\"]",
+                  "type": "text"
+                },
+                { "key": "priceOverride", "value": "31.99", "type": "text" },
+                { "key": "stock", "value": "10", "type": "text" },
+                { "key": "isActive", "value": "true", "type": "text" },
+                { "key": "image", "type": "file", "src": "", "description": "Replace variant image (optional)" },
+                { "key": "removeImage", "value": "false", "type": "text", "description": "Set true to delete existing image" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/variants/{{variantId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["variants", "{{variantId}}"]
+            },
+            "description": "Requires permission: `products.update`. Multipart form-data."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Variant",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/variants/{{variantId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["variants", "{{variantId}}"]
+            },
+            "description": "Requires permission: `products.delete`"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

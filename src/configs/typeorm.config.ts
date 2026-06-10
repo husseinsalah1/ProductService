@@ -18,7 +18,7 @@ export const typeORMConfig: TypeOrmModuleAsyncOptions = {
             password: configService.get<string>('database.password'),
             database: configService.get<string>('database.name'),
             autoLoadEntities: true,
-            ssl: configService.get<boolean>('database.ssl'),
+            ssl: configService.get<{ rejectUnauthorized: boolean } | false>('database.ssl'),
             migrations: ['dist/database/migrations/*.js'],
 
             synchronize: configService.get<boolean>('database.synchronize'),

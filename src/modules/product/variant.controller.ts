@@ -26,7 +26,7 @@ export class VariantController {
         private readonly variantService: VariantService,
     ) { }
 
-    @Permissions(PermissionKey.PRODUCTS_UPDATE)
+    // @Permissions(PermissionKey.PRODUCTS_UPDATE)
     @Post(':productId')
     @UseInterceptors(FileFieldsInterceptor([
         { name: MULTIPART_MAIN_IMAGE_FIELD, maxCount: 1 },
@@ -59,7 +59,7 @@ export class VariantController {
         return VariantMapper.toResponse(variant);
     }
 
-    @Permissions(PermissionKey.PRODUCTS_UPDATE)
+    // @Permissions(PermissionKey.PRODUCTS_UPDATE)
     @Patch(':id')
     @UseInterceptors(FileFieldsInterceptor([
         { name: MULTIPART_MAIN_IMAGE_FIELD, maxCount: 1 },
@@ -77,7 +77,7 @@ export class VariantController {
         return VariantMapper.toResponse(variant);
     }
 
-    @Permissions(PermissionKey.PRODUCTS_DELETE)
+    // @Permissions(PermissionKey.PRODUCTS_DELETE)
     @Delete(':id')
     async remove(@Param('id') id: string) {
         const variant = await this.variantService.remove(id);

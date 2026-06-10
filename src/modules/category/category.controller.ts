@@ -29,7 +29,7 @@ export class CategoryController {
         private readonly categoryService: CategoryService,
     ) { }
 
-    @Permissions(PermissionKey.CATEGORIES_CREATE)
+    // @Permissions(PermissionKey.CATEGORIES_CREATE)
     @Post()
     @UseInterceptors(FileFieldsInterceptor([...MULTIPART_IMAGE_FILE_FIELDS]))
     async create(
@@ -65,7 +65,7 @@ export class CategoryController {
         return CategoryMapper.toResponse(category);
     }
 
-    @Permissions(PermissionKey.CATEGORIES_UPDATE)
+    // @Permissions(PermissionKey.CATEGORIES_UPDATE)
     @Patch(':id')
     @UseInterceptors(FileFieldsInterceptor([...MULTIPART_IMAGE_FILE_FIELDS]))
     async update(
@@ -81,7 +81,7 @@ export class CategoryController {
         return CategoryMapper.toResponse(category);
     }
 
-    @Permissions(PermissionKey.CATEGORIES_DELETE)
+    // @Permissions(PermissionKey.CATEGORIES_DELETE)
     @Delete(':id')
     async remove(@Param('id') id: string) {
         const category = await this.categoryService.remove(id);

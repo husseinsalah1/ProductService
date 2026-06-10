@@ -43,7 +43,7 @@ export class ProductController {
         return supplierId;
     }
 
-    @Permissions(PermissionKey.PRODUCTS_CREATE)
+    // @Permissions(PermissionKey.PRODUCTS_CREATE)
     @Post()
     @UseInterceptors(FileFieldsInterceptor([...MULTIPART_IMAGE_FILE_FIELDS]))
     async create(
@@ -73,7 +73,7 @@ export class ProductController {
         };
     }
 
-    @Permissions(PermissionKey.PRODUCTS_READ)
+    // @Permissions(PermissionKey.PRODUCTS_READ)
     @Get('my')
     async findMyProducts(@CurrentUser() user: AuthenticatedUser) {
         const supplierId = this.resolveSupplierId(user);
@@ -95,7 +95,7 @@ export class ProductController {
         return ProductMapper.toResponse(product);
     }
 
-    @Permissions(PermissionKey.PRODUCTS_UPDATE)
+    // @Permissions(PermissionKey.PRODUCTS_UPDATE)
     @Patch(':id')
     @UseInterceptors(FileFieldsInterceptor([...MULTIPART_IMAGE_FILE_FIELDS]))
     async update(
@@ -111,7 +111,7 @@ export class ProductController {
         return ProductMapper.toResponse(product);
     }
 
-    @Permissions(PermissionKey.PRODUCTS_DELETE)
+    // @Permissions(PermissionKey.PRODUCTS_DELETE)
     @Delete(':id')
     async remove(@Param('id') id: string) {
         const product = await this.productService.remove(id);

@@ -12,10 +12,10 @@ import {
     UseInterceptors,
 } from "@nestjs/common";
 import { FileFieldsInterceptor } from "@nestjs/platform-express";
-import { MULTIPART_IMAGE_FILE_FIELDS } from "@/shared/constants/multipart-image-fields.constant";
+import { MULTIPART_PRODUCT_FILE_FIELDS } from "@/shared/constants/multipart-image-fields.constant";
 import {
-    extractMultipartImages,
-    MultipartImageFiles,
+    extractProductMultipartImages,
+    ProductMultipartImageFiles,
 } from "@/shared/utils/multipart-images.util";
 import { ProductMapper } from "./application/mappers/product.mapper";
 import { CreateProductDto } from "./dto/create-product.dto";
@@ -45,17 +45,17 @@ export class ProductController {
 
     // @Permissions(PermissionKey.PRODUCTS_CREATE)
     @Post()
-    @UseInterceptors(FileFieldsInterceptor([...MULTIPART_IMAGE_FILE_FIELDS]))
+    @UseInterceptors(FileFieldsInterceptor([...MULTIPART_PRODUCT_FILE_FIELDS]))
     async create(
         @Body() dto: CreateProductDto,
-        @UploadedFiles() files: MultipartImageFiles,
+        @UploadedFiles() files: ProductMultipartImageFiles,
         @CurrentUser() user: AuthenticatedUser,
     ) {
         const supplierId = this.resolveSupplierId(user);
         const command = ProductMapper.toCreateCommand(
             dto,
             supplierId,
-            extractMultipartImages(files),
+            extractProductMultipartImages(files),
         );
         const product = await this.productService.create(command);
         return ProductMapper.toResponse(product);
@@ -97,15 +97,15 @@ export class ProductController {
 
     // @Permissions(PermissionKey.PRODUCTS_UPDATE)
     @Patch(':id')
-    @UseInterceptors(FileFieldsInterceptor([...MULTIPART_IMAGE_FILE_FIELDS]))
+    @UseInterceptors(FileFieldsInterceptor([...MULTIPART_PRODUCT_FILE_FIELDS]))
     async update(
         @Param('id') id: string,
         @Body() dto: UpdateProductDto,
-        @UploadedFiles() files: MultipartImageFiles,
+        @UploadedFiles() files: ProductMultipartImageFiles,
     ) {
         const command = ProductMapper.toUpdateCommand(
             dto,
-            extractMultipartImages(files),
+            extractProductMultipartImages(files),
         );
         const product = await this.productService.update(id, command);
         return ProductMapper.toResponse(product);

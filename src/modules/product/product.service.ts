@@ -7,7 +7,7 @@ import { VariantMapper } from "./application/mappers/variant.mapper";
 import { AttributeService } from "./attribute.service";
 import { resolveUniqueSlug, slugify } from "@/shared/utils/slug.util";
 import { GalleryImageService } from "@/shared/services/gallery-image.service";
-import { applyImagesOnCreate, applyImagesOnUpdate } from "@/shared/services/entity-images.helper";
+import { applyImagesOnCreate, applyImagesOnUpdate, applyVariantImagesOnCreate } from "@/shared/services/entity-images.helper";
 import { collectImageAssets } from "@/shared/utils/image-asset.util";
 import { ListProductsQueryDto } from "./dto/list-products-query.dto";
 import { buildPaginationMeta, normalizePagination } from "@/shared/utils/pagination.util";
@@ -57,6 +57,7 @@ export class ProductService {
         });
 
         await applyImagesOnCreate(product, command, this.galleryImageService);
+        await applyVariantImagesOnCreate(product, command.variantImages, this.galleryImageService);
 
         return this.productRepository.save(product);
     }
@@ -145,6 +146,7 @@ export class ProductService {
         });
 
         await applyImagesOnUpdate(updated, command, this.galleryImageService);
+        await applyVariantImagesOnCreate(updated, command.variantImages, this.galleryImageService);
 
         return this.productRepository.save(updated);
     }

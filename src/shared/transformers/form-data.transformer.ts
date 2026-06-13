@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { ClassConstructor, plainToInstance } from 'class-transformer';
 
 export function parseFormBoolean(value: unknown): boolean | undefined {
     if (value === undefined || value === null || value === '') {
@@ -55,4 +56,16 @@ export function parseFormJson<T>(value: unknown): T | undefined {
     } catch {
         throw new BadRequestException('Invalid JSON form field');
     }
+}
+
+export function parseFormJsonArray<T>(
+    ctor: ClassConstructor<T>,
+    value: unknown,
+): T[] | undefined {
+    const parsed = parseFormJson<unknown[]>(value);
+    if (parsed === undefined) {
+        return undefined;
+    }
+
+    return parsed.map((item) => plainToInstance(ctor, item));
 }

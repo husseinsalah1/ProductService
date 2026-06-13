@@ -23,6 +23,7 @@ export class ProductMapper {
             variants: dto.variants ?? [],
             mainImage: images?.mainImage,
             galleryImages: images?.galleryImages,
+            variantImages: images?.variantImages,
         };
     }
 
@@ -42,6 +43,7 @@ export class ProductMapper {
             removeImagePublicIds: dto.removeImagePublicIds,
             mainImage: images?.mainImage,
             galleryImages: images?.galleryImages,
+            variantImages: images?.variantImages,
         };
     }
 

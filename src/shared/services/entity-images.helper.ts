@@ -73,3 +73,34 @@ async function removeImageFromEntity(
     await galleryImageService.deleteAsset(removed);
     entity.images = images;
 }
+
+export async function applyVariantImagesOnCreate(
+    product: Pick<Product, 'variants'>,
+    variantImages: (Express.Multer.File | undefined)[] | undefined,
+    galleryImageService: GalleryImageService,
+): Promise<void> {
+    if (!variantImages?.length) {
+        return;
+    }
+
+    const variants = product.variants ?? [];
+
+    for (let index = 0; index < variantImages.length; index++) {
+        const file = variantImages[index];
+
+        if (index >= variants.length) {
+            if (file) {
+                throw new BadRequestException(
+                    `variantsImages[${index}] was uploaded but only ${variants.length} variants were provided`,
+                );
+            }
+            continue;
+        }
+
+        if (file) {
+            variants[index].image = await galleryImageService.uploadNewImage(file);
+        } else {
+            variants[index].image = null;
+        }
+    }
+}

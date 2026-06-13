@@ -2,7 +2,7 @@
   "info": {
     "name": "E-commerce Product Service",
     "_postman_id": "2c9d69b7-06c0-4adf-8128-8f26b885f2ef",
-    "description": "Postman collection for Product, Category, Attribute, Variant, and health endpoints.\n\n## Auth\nMost routes require a Bearer JWT. Set the `accessToken` collection variable (supplier identity and permissions are read from the token).\n\n## Default attributes\nOn startup the service seeds **Size** (XS, S, M, L, XL, XXL, XXXL) and **Color** (Black, White, Red, Blue, Green). Run **Get Attributes** first to populate collection variables.\n\n## Images (multipart form-data)\nCreate and update use **multipart/form-data** (not JSON).\n- `image` — main image file (optional)\n- `images` — gallery files, repeat the field for multiple (optional, max 10)\n- `attributeIds`, `variants`, `removeImagePublicIds` — JSON **strings** when needed\n- Variant create/update: optional `image` file; update supports `removeImage=true` to clear\n\n## Product flows\n- **Simple product** — omit `attributeIds` and `variants`.\n- **Variant product** — set `attributeIds` JSON array and `variants` JSON array in the form.\n\n## Suggested flow\n1. Set `accessToken`\n2. Get Attributes\n3. Create Category (with images in the same request)\n4. Create Product (with images; variants JSON if needed)\n5. Create Variant with optional `image` when adding variants separately",
+    "description": "Postman collection for Product, Category, Attribute, Variant, and health endpoints.\n\n## Auth\nMost routes require a Bearer JWT. Set the `accessToken` collection variable (supplier identity and permissions are read from the token).\n\n## Default attributes\nOn startup the service seeds **Size** (XS, S, M, L, XL, XXL, XXXL) and **Color** (Black, White, Red, Blue, Green). Run **Get Attributes** first to populate collection variables.\n\n## Images (multipart form-data)\nCreate and update use **multipart/form-data** (not JSON).\n- `image` — main image file (optional)\n- `images` — gallery files, repeat the field for multiple (optional, max 10)\n- `variantsImages[0]`, `variantsImages[1]`, ... — one file per variant by index (optional)\n- `attributeIds`, `variants`, `removeImagePublicIds` — JSON **strings** when needed\n- Standalone variant create/update: optional `image` file; update supports `removeImage=true` to clear\n\n## Product flows\n- **Simple product** — omit `attributeIds` and `variants`.\n- **Variant product** — set `attributeIds` JSON array and `variants` JSON array; use `variantsImages[0]` for the first variant, `variantsImages[1]` for the second, etc.\n\n## Suggested flow\n1. Set `accessToken`\n2. Get Attributes\n3. Create Category (with images in the same request)\n4. Create Product (with product images and optional `variantsImages[N]` per variant)\n5. Create Variant with optional `image` when adding variants separately",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -362,8 +362,10 @@
                   "value": "[{\"sku\":\"TEE-M-BLK\",\"attributeValueIds\":[\"{{sizeMValueId}}\",\"{{colorBlackValueId}}\"],\"priceOverride\":29.99,\"stock\":25},{\"sku\":\"TEE-L-BLU\",\"attributeValueIds\":[\"{{sizeLValueId}}\",\"{{colorBlueValueId}}\"],\"priceOverride\":29.99,\"stock\":15}]",
                   "type": "text"
                 },
-                { "key": "image", "type": "file", "src": "", "description": "Main image (optional)" },
-                { "key": "images", "type": "file", "src": "", "description": "Gallery images (optional)" }
+                { "key": "image", "type": "file", "src": "", "description": "Main product image (optional)" },
+                { "key": "images", "type": "file", "src": "", "description": "Gallery images (optional, repeat field)" },
+                { "key": "variantsImages[0]", "type": "file", "src": "", "description": "First variant image — TEE-M-BLK (optional)" },
+                { "key": "variantsImages[1]", "type": "file", "src": "", "description": "Second variant image — TEE-L-BLU (optional)" }
               ]
             },
             "url": {
@@ -371,7 +373,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["products"]
             },
-            "description": "Requires permission: `products.create`. `attributeIds` and `variants` are JSON strings in the form."
+            "description": "Requires permission: `products.create`. Multipart form-data.\n\n- `attributeIds` and `variants` are JSON strings.\n- Use `variantsImages[0]` for the first variant, `variantsImages[1]` for the second, etc.\n- Product-level `image` / `images` are optional."
           },
           "response": []
         },
@@ -450,7 +452,9 @@
                 { "key": "isActive", "value": "true", "type": "text" },
                 { "key": "image", "type": "file", "src": "", "description": "Replace main image (optional)" },
                 { "key": "images", "type": "file", "src": "", "description": "Append gallery images (optional)" },
-                { "key": "removeImagePublicIds", "value": "[]", "type": "text", "description": "JSON array of publicIds to remove" }
+                { "key": "removeImagePublicIds", "value": "[]", "type": "text", "description": "JSON array of publicIds to remove" },
+                { "key": "variantsImages[0]", "type": "file", "src": "", "description": "First variant image (optional)" },
+                { "key": "variantsImages[1]", "type": "file", "src": "", "description": "Second variant image (optional)" }
               ]
             },
             "url": {
@@ -458,7 +462,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["products", "{{productId}}"]
             },
-            "description": "Requires permission: `products.update`. Multipart form-data."
+            "description": "Requires permission: `products.update`. Multipart form-data. Use `variantsImages[N]` when replacing variant images."
           },
           "response": []
         },

@@ -3,11 +3,11 @@ import {
     IsBoolean, IsArray, ValidateNested, Min, IsUUID, Matches,
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
-import { MultipartGalleryFormFields } from '@/shared/dto/multipart-form-fields.dto';
-import { parseFormBoolean, parseFormJson, parseFormNumber } from '@/shared/transformers/form-data.transformer';
+import { MultipartProductFormFields } from '@/shared/dto/multipart-form-fields.dto';
+import { parseFormBoolean, parseFormJson, parseFormJsonArray, parseFormNumber } from '@/shared/transformers/form-data.transformer';
 import { CreateVariantDto } from './create-variant.dto';
 
-export class CreateProductDto extends MultipartGalleryFormFields {
+export class CreateProductDto extends MultipartProductFormFields {
     @IsString()
     name: string;
 
@@ -41,7 +41,7 @@ export class CreateProductDto extends MultipartGalleryFormFields {
     attributeIds?: string[];
 
     @IsOptional()
-    @Transform(({ value }) => parseFormJson<CreateVariantDto[]>(value))
+    @Transform(({ value }) => parseFormJsonArray(CreateVariantDto, value))
     @IsArray()
     @ValidateNested({ each: true })
     @Type(() => CreateVariantDto)

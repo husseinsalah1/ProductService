@@ -23,7 +23,7 @@ export class MultipartVariantImageFormField {
 }
 
 function AllowIndexedVariantImageFields(max = MAX_VARIANT_IMAGES) {
-    return function <T extends { new (...args: unknown[]): object }>(constructor: T) {
+    return function <T extends { new(...args: unknown[]): object }>(constructor: T) {
         for (let index = 0; index < max; index++) {
             Allow()(constructor.prototype, `${MULTIPART_VARIANT_IMAGES_FIELD_PREFIX}[${index}]`);
         }

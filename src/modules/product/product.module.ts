@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Product } from './entities/product.entity';
 import { ProductService } from './product.service';
@@ -15,11 +15,13 @@ import { VariantController } from './variant.controller';
 import { AttributeController } from './attribute.controller';
 import { AttributeService } from './attribute.service';
 import { CloudinaryModule } from '@/cloudinary/cloudinary.module';
+import { ReviewsModule } from '@/modules/reviews/reviews.module';
 
 @Module({
     imports: [
         TypeOrmModule.forFeature([Product, Variant, Attribute, AttributeValue]),
         CloudinaryModule,
+        forwardRef(() => ReviewsModule),
     ],
     controllers: [ProductController, VariantController, AttributeController],
     providers: [

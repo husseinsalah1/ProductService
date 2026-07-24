@@ -8,4 +8,8 @@ export enum PermissionKey {
     CATEGORIES_READ = 'categories.read',
     CATEGORIES_UPDATE = 'categories.update',
     CATEGORIES_DELETE = 'categories.delete',
+
+    REVIEWS_CREATE = 'reviews.create',
+    REVIEWS_UPDATE = 'reviews.update',
+    REVIEWS_DELETE = 'reviews.delete',
 }

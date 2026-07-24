@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ProductModule } from './modules/product/product.module';
 import { CategoryModule } from './modules/category/category.module';
+import { ReviewsModule } from './modules/reviews/reviews.module';
 import databaseConfig from './configs/database.config';
 import { validateEnv } from './configs/env.validation';
 import { typeORMConfig } from './configs/typeorm.config';
@@ -30,6 +31,7 @@ import { HealthController } from './health.controller';
     CloudinaryModule,
     CategoryModule,
     ProductModule,
+    ReviewsModule,
   ],
   controllers: [HealthController],
   providers: [

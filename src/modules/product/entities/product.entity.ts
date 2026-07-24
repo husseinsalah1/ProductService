@@ -16,6 +16,7 @@ import { Attribute } from './attribute.entity';
 import { Variant } from './variant.entity';
 import { Category } from 'src/modules/category/entities/category.entity';
 import { ImageAsset } from '@/shared/types/image-asset.interface';
+import { Review } from '@/modules/reviews/entities/review.entity';
 
 @Entity('products')
 @Unique(['slug'])
@@ -57,6 +58,9 @@ export class Product {
         cascade: true,
     })
     variants: Variant[];
+
+    @OneToMany(() => Review, (review) => review.product)
+    reviews: Review[];
 
     @Column({ type: 'jsonb', nullable: true })
     mainImage: ImageAsset | null;

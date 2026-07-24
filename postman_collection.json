@@ -2,7 +2,7 @@
   "info": {
     "name": "E-commerce Product Service",
     "_postman_id": "2c9d69b7-06c0-4adf-8128-8f26b885f2ef",
-    "description": "Postman collection for Product, Category, Attribute, Variant, and health endpoints.\n\n## Auth\nMost routes require a Bearer JWT. Set the `accessToken` collection variable (supplier identity and permissions are read from the token).\n\n## Default attributes\nOn startup the service seeds **Size** (XS, S, M, L, XL, XXL, XXXL) and **Color** (Black, White, Red, Blue, Green). Run **Get Attributes** first to populate collection variables.\n\n## Images (multipart form-data)\nCreate and update use **multipart/form-data** (not JSON).\n- `image` — main image file (optional)\n- `images` — gallery files, repeat the field for multiple (optional, max 10)\n- `variantsImages[0]`, `variantsImages[1]`, ... — one file per variant by index (optional)\n- `attributeIds`, `variants`, `removeImagePublicIds` — JSON **strings** when needed\n- Standalone variant create/update: optional `image` file; update supports `removeImage=true` to clear\n\n## Product flows\n- **Simple product** — omit `attributeIds` and `variants`.\n- **Variant product** — set `attributeIds` JSON array and `variants` JSON array; use `variantsImages[0]` for the first variant, `variantsImages[1]` for the second, etc.\n\n## Suggested flow\n1. Set `accessToken`\n2. Get Attributes\n3. Create Category (with images in the same request)\n4. Create Product (with product images and optional `variantsImages[N]` per variant)\n5. Create Variant with optional `image` when adding variants separately",
+    "description": "Postman collection for Product, Category, Attribute, Variant, Review, and health endpoints.\n\n## Auth\nMost routes require a Bearer JWT. Set the `accessToken` collection variable (supplier identity and permissions are read from the token).\n\n## Default attributes\nOn startup the service seeds **Size** (XS, S, M, L, XL, XXL, XXXL) and **Color** (Black, White, Red, Blue, Green). Run **Get Attributes** first to populate collection variables.\n\n## Images (multipart form-data)\nCreate and update use **multipart/form-data** (not JSON).\n- `image` — main image file (optional)\n- `images` — gallery files, repeat the field for multiple (optional, max 10)\n- `variantsImages[0]`, `variantsImages[1]`, ... — one file per variant by index (optional)\n- `attributeIds`, `variants`, `removeImagePublicIds` — JSON **strings** when needed\n- Standalone variant create/update: optional `image` file; update supports `removeImage=true` to clear\n\n## Reviews\n- Create/update/delete require JWT (user id from token). One review per user per product.\n- `rate` is an integer 1–5; `comment` is optional text.\n- Product **list** responses include `rate: { average, count }` only.\n- Product **detail** responses include `rate` plus `reviews[]` (rate + comment).\n\n## Product flows\n- **Simple product** — omit `attributeIds` and `variants`.\n- **Variant product** — set `attributeIds` JSON array and `variants` JSON array; use `variantsImages[0]` for the first variant, `variantsImages[1]` for the second, etc.\n\n## Suggested flow\n1. Set `accessToken`\n2. Get Attributes\n3. Create Category (with images in the same request)\n4. Create Product (with product images and optional `variantsImages[N]` per variant)\n5. Create Variant with optional `image` when adding variants separately\n6. Create Review for the product, then Get Product By Id to see rate + reviews",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -66,6 +66,10 @@
     },
     {
       "key": "colorBlueValueId",
+      "value": ""
+    },
+    {
+      "key": "reviewId",
       "value": ""
     }
   ],
@@ -393,7 +397,7 @@
                 { "key": "isActive", "value": "true", "disabled": true, "description": "Filter by active status (default true)" }
               ]
             },
-            "description": "Public catalog. Returns paginated products with `meta` (total, page, limit, totalPages, hasNextPage, etc.)."
+            "description": "Public catalog. Returns paginated products with `meta` (total, page, limit, totalPages, hasNextPage, etc.). Each item includes `rate: { average, count }` (average is `0` when there are no reviews; no review comments)."
           },
           "response": []
         },
@@ -407,13 +411,16 @@
               "host": ["{{baseUrl}}"],
               "path": ["products", "my"]
             },
-            "description": "Requires permission: `products.read`. Returns products for the supplier in the JWT."
+            "description": "Requires permission: `products.read`. Returns products for the supplier in the JWT. Each item includes `rate: { average, count }`."
           },
           "response": []
         },
         {
           "name": "Get Product By Id",
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -421,13 +428,16 @@
               "host": ["{{baseUrl}}"],
               "path": ["products", "{{productId}}"]
             },
-            "description": "Requires permission: `products.read`"
+            "description": "Public product detail. Includes `rate: { average, count }` and `reviews[]` (rate + comment)."
           },
           "response": []
         },
         {
           "name": "Get Product By Slug",
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -435,7 +445,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["products", "slug", "{{productSlug}}"]
             },
-            "description": "Requires permission: `products.read`"
+            "description": "Public product detail by slug. Includes `rate: { average, count }` and `reviews[]` (rate + comment)."
           },
           "response": []
         },
@@ -594,6 +604,112 @@
               "path": ["variants", "{{variantId}}"]
             },
             "description": "Requires permission: `products.delete`"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Reviews",
+      "item": [
+        {
+          "name": "Create Review",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const data = json?.data ?? json;",
+                  "const id = data?.id || json?.id;",
+                  "if (id) pm.collectionVariables.set('reviewId', id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"rate\": 5,\n  \"comment\": \"Great quality and fast shipping\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/reviews",
+              "host": ["{{baseUrl}}"],
+              "path": ["reviews"]
+            },
+            "description": "Requires JWT. Creates a review for a product.\n\n- `productId` — UUID of the product\n- `rate` — integer 1–5\n- `comment` — optional text (max 2000)\n\nOne review per user per product (409 if duplicate)."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Reviews By Product",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reviews/product/{{productId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["reviews", "product", "{{productId}}"]
+            },
+            "description": "Public. Returns all reviews for a product (rate + comment)."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Review",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rate\": 4,\n  \"comment\": \"Still good, sizing runs a bit large\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/reviews/{{reviewId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["reviews", "{{reviewId}}"]
+            },
+            "description": "Requires JWT. Owner only. Update `rate` and/or `comment`."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Review",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reviews/{{reviewId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["reviews", "{{reviewId}}"]
+            },
+            "description": "Requires JWT. Owner only. Deletes the review."
           },
           "response": []
         }

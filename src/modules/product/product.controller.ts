@@ -4,12 +4,14 @@ import {
     Controller,
     Delete,
     Get,
+    Inject,
     Param,
     Query,
     Patch,
     Post,
     UploadedFiles,
     UseInterceptors,
+    forwardRef,
 } from "@nestjs/common";
 import { FileFieldsInterceptor } from "@nestjs/platform-express";
 import { MULTIPART_PRODUCT_FILE_FIELDS } from "@/shared/constants/multipart-image-fields.constant";
@@ -23,16 +25,17 @@ import { UpdateProductDto } from "./dto/update-product.dto";
 import { ListProductsQueryDto } from "./dto/list-products-query.dto";
 import { InterceptorResponse } from "@/shared/interceptors/transform.interceptor";
 import { ProductService } from "./product.service";
-import { PermissionKey } from "@/shared/enums/permission.enum";
-import { Permissions } from "@/shared/decorators/permissions.decorator";
 import { Public } from "@/shared/decorators/public.decorator";
 import type { AuthenticatedUser } from "@/shared/types/request-with-user";
 import { CurrentUser } from "@/shared/decorators/current-user.decorator";
+import { ReviewsService } from "@/modules/reviews/reviews.service";
 
 @Controller('products')
 export class ProductController {
     constructor(
         private readonly productService: ProductService,
+        @Inject(forwardRef(() => ReviewsService))
+        private readonly reviewsService: ReviewsService,
     ) { }
 
     private resolveSupplierId(user: AuthenticatedUser): string {
@@ -58,17 +61,23 @@ export class ProductController {
             extractProductMultipartImages(files),
         );
         const product = await this.productService.create(command);
-        return ProductMapper.toResponse(product);
+        return ProductMapper.toListResponse(product);
     }
 
     @Public()
     @Get()
     async findAll(
         @Query() query: ListProductsQueryDto,
-    ): Promise<InterceptorResponse<ReturnType<typeof ProductMapper.toResponse>[]>> {
+    ): Promise<InterceptorResponse<ReturnType<typeof ProductMapper.toListResponse>[]>> {
         const { items, meta } = await this.productService.findAll(query);
+        const ratings = await this.reviewsService.getRatingSummaries(
+            items.map((product) => product.id),
+        );
+
         return {
-            data: items.map(ProductMapper.toResponse),
+            data: items.map((product) =>
+                ProductMapper.toListResponse(product, ratings.get(product.id)),
+            ),
             meta,
         };
     }
@@ -78,21 +87,35 @@ export class ProductController {
     async findMyProducts(@CurrentUser() user: AuthenticatedUser) {
         const supplierId = this.resolveSupplierId(user);
         const products = await this.productService.findMyProducts(supplierId);
-        return products.map(ProductMapper.toResponse);
+        const ratings = await this.reviewsService.getRatingSummaries(
+            products.map((product) => product.id),
+        );
+
+        return products.map((product) =>
+            ProductMapper.toListResponse(product, ratings.get(product.id)),
+        );
     }
 
     @Public()
     @Get('slug/:slug')
     async findBySlug(@Param('slug') slug: string) {
         const product = await this.productService.findBySlug(slug);
-        return ProductMapper.toResponse(product);
+        const [rating, reviews] = await Promise.all([
+            this.reviewsService.getRatingSummary(product.id),
+            this.reviewsService.findByProductId(product.id),
+        ]);
+        return ProductMapper.toDetailResponse(product, rating, reviews);
     }
 
     @Public()
     @Get(':id')
     async findOne(@Param('id') id: string) {
         const product = await this.productService.findOne(id);
-        return ProductMapper.toResponse(product);
+        const [rating, reviews] = await Promise.all([
+            this.reviewsService.getRatingSummary(product.id),
+            this.reviewsService.findByProductId(product.id),
+        ]);
+        return ProductMapper.toDetailResponse(product, rating, reviews);
     }
 
     // @Permissions(PermissionKey.PRODUCTS_UPDATE)
@@ -108,13 +131,14 @@ export class ProductController {
             extractProductMultipartImages(files),
         );
         const product = await this.productService.update(id, command);
-        return ProductMapper.toResponse(product);
+        const rating = await this.reviewsService.getRatingSummary(product.id);
+        return ProductMapper.toListResponse(product, rating);
     }
 
     // @Permissions(PermissionKey.PRODUCTS_DELETE)
     @Delete(':id')
     async remove(@Param('id') id: string) {
         const product = await this.productService.remove(id);
-        return ProductMapper.toResponse(product);
+        return ProductMapper.toListResponse(product);
     }
 }

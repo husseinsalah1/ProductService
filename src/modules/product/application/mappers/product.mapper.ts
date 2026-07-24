@@ -4,6 +4,9 @@ import { CreateProductDto } from "../../dto/create-product.dto";
 import { UpdateProductDto } from "../../dto/update-product.dto";
 import { CreateProductCommand, UpdateProductCommand } from "../commands/product.commands";
 import { VariantMapper } from "./variant.mapper";
+import { ReviewMapper } from "@/modules/reviews/application/mappers/review.mapper";
+import { Review } from "@/modules/reviews/entities/review.entity";
+import { ProductRatingSummary } from "@/modules/reviews/domain/repositories/review.repository.port";
 
 export class ProductMapper {
     static toCreateCommand(
@@ -47,7 +50,34 @@ export class ProductMapper {
         };
     }
 
+    static toListResponse(
+        product: Product,
+        rating?: ProductRatingSummary | null,
+    ) {
+        return {
+            ...this.toBaseResponse(product),
+            rate: ReviewMapper.toRateSummary(rating),
+        };
+    }
+
+    static toDetailResponse(
+        product: Product,
+        rating?: ProductRatingSummary | null,
+        reviews: Review[] = [],
+    ) {
+        return {
+            ...this.toBaseResponse(product),
+            rate: ReviewMapper.toRateSummary(rating),
+            reviews: reviews.map(ReviewMapper.toResponse),
+        };
+    }
+
+    /** @deprecated Prefer toListResponse / toDetailResponse */
     static toResponse(product: Product) {
+        return this.toListResponse(product);
+    }
+
+    private static toBaseResponse(product: Product) {
         return {
             id: product.id,
             name: product.name,
